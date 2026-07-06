@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <title>商品列表</title>
+    <style>
+        body { font-family: 'Microsoft YaHei', sans-serif; background: #f0f2f5; padding: 30px 40px; color: #333; }
+        .top-bar { background: #ffffff; padding: 12px 25px; margin-bottom: 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; justify-content: space-between; align-items: center; border: 1px solid #ebebeb; }
+        .top-bar .menu-item { font-weight: 500; font-size: 15px; margin-right: 20px; text-decoration: none; cursor: pointer; }
+        .top-bar .menu-item:hover { color: #409eff; }
+        .search-box { background: #ffffff; padding: 20px 25px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 25px; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; border: 1px solid #ebebeb; }
+        .search-box input, .search-box select { padding: 8px 14px; border: 1px solid #dcdfe6; border-radius: 6px; outline: none; font-size: 14px; transition: 0.2s; }
+        .search-box input:focus, .search-box select:focus { border-color: #409eff; }
+        .search-box button { background: #409eff; color: white; border: none; padding: 8px 22px; border-radius: 6px; cursor: pointer; transition: 0.2s; font-weight: 500; }
+        .search-box button:hover { background: #66b1ff; }
+        table { width: 100%; border-collapse: separate; border-spacing: 0; background: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 2px 8px rgba(0,0,0,0.06); border: 1px solid #ebebeb; }
+        th { background: #409eff; color: #ffffff; padding: 15px 20px; text-align: left; font-weight: 600; letter-spacing: 0.5px; }
+        td { padding: 14px 20px; border-bottom: 1px solid #f0f2f5; vertical-align: middle; }
+        tbody tr:nth-child(even) { background: #fafbfc; }
+        tbody tr:last-child td { border-bottom: none; }
+        tbody tr:hover { background: #ecf5ff; transition: 0.2s; }
+        .pagination { margin-top: 30px; text-align: center; }
+        .pagination a { display: inline-block; padding: 8px 16px; margin: 0 4px; border: 1px solid #dcdfe6; border-radius: 6px; text-decoration: none; color: #606266; background: #fff; transition: 0.2s; }
+        .pagination a:hover { border-color: #409eff; color: #409eff; box-shadow: 0 2px 6px rgba(64, 158, 255, 0.15); }
+        .logout-btn { background: #f56c6c; color: white; border: none; padding: 6px 18px; border-radius: 6px; cursor: pointer; transition: 0.2s; font-size: 14px; }
+        .logout-btn:hover { background: #f78989; }
+        .del-btn { color: #f56c6c; text-decoration: none; font-weight: bold; }
+        .del-btn:hover { color: #ff0000; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <div>
+        <a href="/product/list" class="menu-item">🏠 主页</a>
+        <a sec:authorize="hasRole('ROLE_admin')" href="/category/list" class="menu-item" style="color:#409eff;">📂 分类管理</a>
+        <a sec:authorize="hasRole('ROLE_admin')" href="/product/add" class="menu-item" style="color:#67c23a;">➕ 添加商品</a>
+    </div>
+    <div>
+        <form th:action="@{/logout}" method="post" style="display: inline;">
+            <button type="submit" class="logout-btn">退出登录</button>
+        </form>
+    </div>
+</div>
+
+<h1 style="margin-bottom: 20px;">📦 商品列表</h1>
+
+<form action="/product/list" method="get" class="search-box">
+    <label>商品名称：<input type="text" name="name" th:value="${name}"></label>
+    <label>分类：
+        <select name="catId">
+            <option value="">全部</option>
+            <option value="1" th:selected="${catId == '1'}">数码电子</option>
+            <option value="2" th:selected="${catId == '2'}">图书教材</option>
+            <option value="3" th:selected="${catId == '3'}">生活居家</option>
+        </select>
+    </label>
+    <label>最低价：<input type="text" name="minPrice" th:value="${minPrice}" style="width:80px;"></label>
+    <label>最高价：<input type="text" name="maxPrice" th:value="${maxPrice}" style="width:80px;"></label>
+    <button type="submit">搜索</button>
+</form>
+
+<table>
+    <thead>
+    <tr>
+        <th>ID</th>
+        <th>商品名称</th>
+        <th>分类</th>
+        <th>价格 (元)</th>
+        <th sec:authorize="hasRole('ROLE_admin')">操作</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="p : ${pageInfo.list}">
+        <td th:text="${p.id}"></td>
+        <td>
+            <img th:src="@{/${p.photoUrl}}" style="width:45px; height:45px; object-fit:cover; border-radius:6px; margin-right:12px; vertical-align:middle; border:1px solid #eee;">
+            <span th:text="${p.name}" style="vertical-align:middle;"></span>
+        </td>
+        <td th:text="${p.catName}"></td>
+        <td th:text="${p.price}"></td>
+        <td sec:authorize="hasRole('ROLE_admin')">
+            <a th:href="@{/product/delete(id=${p.id})}" class="del-btn" onclick="return confirm('确定要删除这个商品吗？');">删除</a>
+        </td>
+    </tr>
+    </tbody>
+</table>
+
+<div class="pagination">
+    <a th:if="${pageInfo.pageNum > 1}" th:href="@{/product/list(pageNum=1, name=${name}, catId=${catId}, minPrice=${minPrice}, maxPrice=${maxPrice})}">首页</a>
+    <a th:if="${pageInfo.hasPreviousPage}" th:href="@{/product/list(pageNum=${pageInfo.pageNum - 1}, name=${name}, catId=${catId}, minPrice=${minPrice}, maxPrice=${maxPrice})}">上一页</a>
+    <span style="color:#606266; margin:0 10px;">第 <strong th:text="${pageInfo.pageNum}"></strong> 页 / 共 <strong th:text="${pageInfo.pages}"></strong> 页</span>
+    <a th:if="${pageInfo.hasNextPage}" th:href="@{/product/list(pageNum=${pageInfo.pageNum + 1}, name=${name}, catId=${catId}, minPrice=${minPrice}, maxPrice=${maxPrice})}">下一页</a>
+    <a th:if="${pageInfo.pageNum < pageInfo.pages}" th:href="@{/product/list(pageNum=${pageInfo.pages}, name=${name}, catId=${catId}, minPrice=${minPrice}, maxPrice=${maxPrice})}">尾页</a>
+</div>
+
+</body>
+</html>
